@@ -8,6 +8,7 @@ import cornerTopLeft from "./assets/corner-top-left.svg";
 import cornerTopRight from "./assets/corner-top-right.svg";
 import { ANIMATIONS, CORNERS, PRESETS } from "./presets";
 import type { AppSettings, CustomSite, ScreenCorner } from "./types";
+import { BrandFooter } from "./WelcomeGuide";
 
 type SettingsTab = "sites" | "interaction";
 
@@ -107,10 +108,12 @@ export function SettingsPage({
   settings,
   saveStatus,
   onChange,
+  onOpenWelcome,
 }: {
   settings: AppSettings;
   saveStatus: SaveStatus;
   onChange: (partial: Partial<AppSettings>) => void;
+  onOpenWelcome: () => void;
 }) {
   const [activeTab, setActiveTab] = useState<SettingsTab>("sites");
   const topBarRef = useRef<HTMLDivElement>(null);
@@ -198,7 +201,7 @@ export function SettingsPage({
     const customSites = settings.customSites.filter((site) => site.id !== id);
     onChange({
       customSites,
-      selectedId: settings.selectedId === id ? "chatgpt" : settings.selectedId,
+      selectedId: settings.selectedId === id ? "deepseek" : settings.selectedId,
     });
   }
 
@@ -492,9 +495,29 @@ export function SettingsPage({
                     ))}
                   </select>
                 </label>
+
+                <div className="divider" />
+
+                <label className="row-toggle">
+                  <span className="row-toggle-meta">
+                    <span className="row-title">启动时显示使用引导</span>
+                    <span className="row-sub">每次打开应用时弹出上手引导窗口</span>
+                  </span>
+                  <span className="switch">
+                    <input
+                      type="checkbox"
+                      checked={settings.showWelcomeOnStartup}
+                      onChange={(event) =>
+                        onChange({ showWelcomeOnStartup: event.currentTarget.checked })
+                      }
+                    />
+                    <span className="switch-track" aria-hidden="true" />
+                  </span>
+                </label>
               </div>
             </section>
           )}
+          <BrandFooter onOpenGuide={onOpenWelcome} />
         </div>
       </main>
     </>

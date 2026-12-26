@@ -38,4 +38,5 @@ export interface AppSettings {
   animationStyle: AnimationStyle;
   selectedId: string;
   customSites: CustomSite[];
+  showWelcomeOnStartup: boolean;
 }

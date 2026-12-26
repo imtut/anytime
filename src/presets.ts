@@ -30,12 +30,18 @@ export const ANIMATIONS: { id: AnimationStyle; label: string }[] = [
   { id: "none", label: "无动画（立即显隐）" },
 ];
 
+export const BRAND_INFO = {
+  lab: "土酱实验室",
+  websiteUrl: "https://tut.wang",
+} as const;
+
 export const DEFAULT_SETTINGS: AppSettings = {
   corner: "top-right",
   hoverDelayMs: 300,
   animationStyle: "fade-slide",
-  selectedId: "chatgpt",
+  selectedId: "deepseek",
   customSites: [],
+  showWelcomeOnStartup: true,
 };
 
 export function resolveSite(settings: AppSettings): { name: string; url: string } {

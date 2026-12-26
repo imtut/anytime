@@ -37,10 +37,10 @@
 | id | 名称 | 默认地址 |
 | --- | --- | --- |
 | `dubber` | 豆包 | `https://www.doubao.com` |
-| `deepseek` | DeepSeek | `https://chat.deepseek.com` |
+| `deepseek` | DeepSeek | `https://chat.deepseek.com`（默认） |
 | `qwen` | 通义千问 | `https://chat.qwen.ai` |
 | `gemini` | Gemini | `https://gemini.google.com` |
-| `chatgpt` | ChatGPT | `https://chatgpt.com`（默认） |
+| `chatgpt` | ChatGPT | `https://chatgpt.com` |
 
 同时支持添加多条**自定义网址**（需以 `http://` 或 `https://` 开头）。
 

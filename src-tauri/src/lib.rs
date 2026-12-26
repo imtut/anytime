@@ -6,7 +6,9 @@ use std::time::{Duration, Instant};
 mod chrome;
 
 use serde::{Deserialize, Serialize};
-use tauri::menu::{AboutMetadata, Menu, MenuItem, PredefinedMenuItem, Submenu};
+#[cfg(target_os = "macos")]
+use tauri::menu::Submenu;
+use tauri::menu::{AboutMetadata, Menu, MenuItem, PredefinedMenuItem};
 use tauri::{Emitter, Manager, PhysicalPosition, Url, WebviewUrl, WebviewWindowBuilder, WindowEvent};
 
 const APP_NAME: &str = "随时问";
@@ -47,6 +49,8 @@ struct StoredSettings {
     animation_style: String,
     selected_id: String,
     custom_sites: Vec<CustomSite>,
+    #[serde(default = "default_show_welcome_on_startup")]
+    show_welcome_on_startup: bool,
 }
 
 #[derive(Clone)]
@@ -71,6 +75,10 @@ struct AppInfo {
 
 fn default_animation_style() -> String {
     "fade-slide".into()
+}
+
+fn default_show_welcome_on_startup() -> bool {
+    true
 }
 
 fn canonical_style(value: &str) -> String {
@@ -102,8 +110,9 @@ fn default_settings() -> StoredSettings {
         corner: "top-right".into(),
         hover_delay_ms: 300,
         animation_style: default_animation_style(),
-        selected_id: "chatgpt".into(),
+        selected_id: "deepseek".into(),
         custom_sites: Vec::new(),
+        show_welcome_on_startup: true,
     }
 }
 
@@ -346,6 +355,17 @@ fn show_settings(app: &tauri::AppHandle) {
     let _ = window.show();
     let _ = window.set_focus();
     let _ = window.emit("open-settings", ());
+}
+
+fn show_welcome(app: &tauri::AppHandle) {
+    let Some(window) = app.get_webview_window("main") else {
+        return;
+    };
+    let _ = window.unminimize();
+    let _ = window.center();
+    let _ = window.show();
+    let _ = window.set_focus();
+    let _ = window.emit("open-welcome", ());
 }
 
 #[cfg(target_os = "macos")]
@@ -618,16 +638,38 @@ fn resize_settings(app: tauri::AppHandle, height: f64) {
     }
 }
 
+#[tauri::command]
+fn hide_settings(app: tauri::AppHandle) {
+    if let Some(window) = app.get_webview_window("main") {
+        let _ = window.hide();
+    }
+}
+
+#[tauri::command]
+fn preview_feature(app: tauri::AppHandle) {
+    open_feature_now(&app);
+}
+
+fn about_metadata() -> AboutMetadata<'static> {
+    AboutMetadata {
+        name: Some(APP_NAME.to_string()),
+        version: Some(env!("CARGO_PKG_VERSION").to_string()),
+        authors: Some(vec!["土酱实验室".to_string()]),
+        copyright: Some("© 土酱实验室 (tut.wang)".to_string()),
+        website: Some("https://tut.wang".to_string()),
+        website_label: Some("tut.wang".to_string()),
+        ..Default::default()
+    }
+}
+
+#[cfg(target_os = "macos")]
 fn setup_macos_menu(app: &tauri::App) -> tauri::Result<()> {
     let about = PredefinedMenuItem::about(
         app,
         Some("关于随时问"),
-        Some(AboutMetadata {
-            name: Some(APP_NAME.to_string()),
-            version: Some(env!("CARGO_PKG_VERSION").to_string()),
-            ..Default::default()
-        }),
+        Some(about_metadata()),
     )?;
+    let welcome = MenuItem::with_id(app, "welcome", "使用引导", true, None::<&str>)?;
     let settings = MenuItem::with_id(app, "settings", "设置", true, Some("CmdOrCtrl+,"))?;
     let quit = PredefinedMenuItem::quit(app, Some("退出随时问"))?;
     let app_menu = Submenu::with_items(
@@ -637,6 +679,7 @@ fn setup_macos_menu(app: &tauri::App) -> tauri::Result<()> {
         &[
             &about,
             &PredefinedMenuItem::separator(app)?,
+            &welcome,
             &settings,
             &PredefinedMenuItem::separator(app)?,
             &quit,
@@ -660,12 +703,14 @@ fn setup_macos_menu(app: &tauri::App) -> tauri::Result<()> {
     Ok(())
 }
 
+#[cfg(target_os = "macos")]
 pub(crate) fn status_mark(x: i32, y: i32) -> bool {
     let dx = x - 8;
     let dy = y - 7;
     dx * dx + dy * dy <= 30 || matches!((x, y), (6, 12) | (6, 13) | (5, 13) | (5, 14) | (4, 15))
 }
 
+#[cfg(target_os = "macos")]
 fn menu_bar_icon() -> tauri::image::Image<'static> {
     const N: u32 = 18;
     let mut rgba = vec![0u8; (N * N * 4) as usize];
@@ -686,19 +731,16 @@ fn setup_tray(app: &tauri::App) -> tauri::Result<()> {
     use tauri::tray::TrayIconBuilder;
 
     let settings = MenuItem::with_id(app, "settings", "设置", true, None::<&str>)?;
+    let welcome = MenuItem::with_id(app, "welcome", "使用引导", true, None::<&str>)?;
     let show = MenuItem::with_id(app, "tray-show", "显示", true, None::<&str>)?;
     let pin = MenuItem::with_id(app, "tray-pin", "固定 / 取消固定", true, None::<&str>)?;
     let about = PredefinedMenuItem::about(
         app,
-        Some("关于"),
-        Some(AboutMetadata {
-            name: Some(APP_NAME.to_string()),
-            version: Some(env!("CARGO_PKG_VERSION").to_string()),
-            ..Default::default()
-        }),
+        Some("关于随时问"),
+        Some(about_metadata()),
     )?;
     let quit = MenuItem::with_id(app, "tray-quit", "退出", true, None::<&str>)?;
-    let menu = Menu::with_items(app, &[&settings, &show, &pin, &about, &quit])?;
+    let menu = Menu::with_items(app, &[&settings, &welcome, &show, &pin, &about, &quit])?;
 
     let mut builder = TrayIconBuilder::with_id("main-tray")
         .tooltip(APP_NAME)
@@ -746,7 +788,7 @@ fn setup_tray(app: &tauri::App) -> tauri::Result<()> {
 
 fn open_feature_window(app: &tauri::App, settings: &StoredSettings) -> tauri::Result<()> {
     let url = usable_url(&resolve_url(settings))
-        .unwrap_or_else(|| Url::parse("https://chatgpt.com").expect("preset url"));
+        .unwrap_or_else(|| Url::parse("https://chat.deepseek.com").expect("preset url"));
     let window = WebviewWindowBuilder::new(app, FEATURE, WebviewUrl::External(url))
         .title(APP_NAME)
         .inner_size(390.0, 591.0)
@@ -786,12 +828,16 @@ pub fn run() {
             load_settings,
             save_settings,
             resize_settings,
+            hide_settings,
+            preview_feature,
             pin_state,
             toggle_pin
         ])
         .on_menu_event(|app, event| {
             if event.id() == "settings" {
                 show_settings(app);
+            } else if event.id() == "welcome" {
+                show_welcome(app);
             }
         })
         .on_window_event(|window, event| {
@@ -832,7 +878,13 @@ pub fn run() {
             setup_tray(app)?;
             open_feature_window(app, &stored)?;
             if let Some(window) = app.get_webview_window("main") {
-                let _ = window.hide();
+                if stored.show_welcome_on_startup {
+                    let _ = window.center();
+                    let _ = window.show();
+                    let _ = window.set_focus();
+                } else {
+                    let _ = window.hide();
+                }
             }
             start_hover_monitor(app.handle().clone());
             Ok(())
@@ -845,7 +897,7 @@ pub fn run() {
 
 #[cfg(test)]
 mod tests {
-    use super::{Corner, DisplayBox, in_corner};
+    use super::{Corner, DisplayBox, StoredSettings, in_corner};
 
     fn screen() -> DisplayBox {
         DisplayBox {
@@ -864,5 +916,13 @@ mod tests {
         assert!(in_corner(10.0, 10.0, display, Corner::TopLeft, 36.0));
         assert!(in_corner(10.0, 790.0, display, Corner::BottomLeft, 36.0));
         assert!(in_corner(990.0, 790.0, display, Corner::BottomRight, 36.0));
+    }
+
+    #[test]
+    fn legacy_settings_json_defaults_welcome_to_true() {
+        let raw = r#"{"corner":"top-right","hoverDelayMs":300,"selectedId":"chatgpt","customSites":[]}"#;
+        let parsed: StoredSettings = serde_json::from_str(raw).expect("valid legacy json");
+        assert!(parsed.show_welcome_on_startup);
+        assert_eq!(parsed.animation_style, "fade-slide");
     }
 }

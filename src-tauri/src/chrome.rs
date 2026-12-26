@@ -66,7 +66,9 @@ pub fn install_titlebar(window: &WebviewWindow) {
 pub fn refresh_history(window: &WebviewWindow) {
     #[cfg(target_os = "macos")]
     refresh_history_macos(window);
-    #[cfg(not(target_os = "macos"))]
+    #[cfg(windows)]
+    chrome_windows::refresh_history(window);
+    #[cfg(not(any(target_os = "macos", windows)))]
     let _ = window;
 }
 
