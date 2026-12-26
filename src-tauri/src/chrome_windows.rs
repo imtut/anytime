@@ -530,7 +530,7 @@ pub fn resize_window_smooth(window: &WebviewWindow, content_height: f64) {
         return;
     }
 
-    let gen = RESIZE_GEN.fetch_add(1, Ordering::Relaxed) + 1;
+    let resize_gen = RESIZE_GEN.fetch_add(1, Ordering::Relaxed) + 1;
     let start_h = current.h;
     let x = current.x.round() as i32;
     let y = current.y.round() as i32;
@@ -542,7 +542,7 @@ pub fn resize_window_smooth(window: &WebviewWindow, content_height: f64) {
             let start = Instant::now();
             let duration = Duration::from_millis(180);
             loop {
-                if RESIZE_GEN.load(Ordering::Relaxed) != gen {
+                if RESIZE_GEN.load(Ordering::Relaxed) != resize_gen {
                     return;
                 }
                 let raw = (start.elapsed().as_secs_f64() / duration.as_secs_f64()).clamp(0.0, 1.0);

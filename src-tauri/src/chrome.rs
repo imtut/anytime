@@ -1,29 +1,44 @@
+#[cfg(target_os = "macos")]
 use std::sync::atomic::{AtomicPtr, Ordering};
-use std::sync::{Mutex, OnceLock};
+#[cfg(target_os = "macos")]
+use std::sync::Mutex;
+use std::sync::OnceLock;
 
+#[cfg(target_os = "macos")]
 use objc2::rc::Retained;
+#[cfg(target_os = "macos")]
 use objc2::runtime::AnyObject;
+#[cfg(target_os = "macos")]
 use objc2::{define_class, msg_send, sel, AnyThread, MainThreadOnly};
+#[cfg(target_os = "macos")]
 use objc2_app_kit::{
     NSAnimatablePropertyContainer, NSAnimationContext, NSAutoresizingMaskOptions, NSButton,
     NSImage, NSView, NSWindow, NSWindowButton,
 };
+#[cfg(target_os = "macos")]
 use objc2_foundation::{
     ns_string, MainThreadMarker, NSData, NSObject, NSObjectProtocol, NSPoint, NSRect, NSSize,
     NSString,
 };
+#[cfg(target_os = "macos")]
 use objc2_quartz_core::CAMediaTimingFunction;
-use tauri::{Manager, WebviewWindow};
+#[cfg(target_os = "macos")]
+use tauri::Manager;
+use tauri::WebviewWindow;
 
 #[cfg(windows)]
 #[path = "chrome_windows.rs"]
 mod chrome_windows;
 
 static APP: OnceLock<tauri::AppHandle> = OnceLock::new();
+#[cfg(target_os = "macos")]
 static BACK: AtomicPtr<NSButton> = AtomicPtr::new(std::ptr::null_mut());
+#[cfg(target_os = "macos")]
 static FORWARD: AtomicPtr<NSButton> = AtomicPtr::new(std::ptr::null_mut());
+#[cfg(target_os = "macos")]
 static PIN: AtomicPtr<NSButton> = AtomicPtr::new(std::ptr::null_mut());
 
+#[cfg(target_os = "macos")]
 #[derive(Clone, Copy)]
 struct Frame {
     x: f64,
@@ -32,6 +47,7 @@ struct Frame {
     h: f64,
 }
 
+#[cfg(target_os = "macos")]
 static REST: Mutex<Option<Frame>> = Mutex::new(None);
 
 pub fn remember_app(app: tauri::AppHandle) {
